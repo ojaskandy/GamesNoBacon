@@ -37,8 +37,7 @@ export class FrameClock {
       }
     }
     if (!valid || age > MAX_CAPTURE_AGE_MS) return { time: now, capturedAt, poses: [], hands: [] }
-    const { sourceWidth, sourceHeight, poses, hands } = frame
-    return { time: now, capturedAt, sourceWidth, sourceHeight, poses, hands }
+    return { ...frame, time: now, capturedAt }
   }
 
   get underLoad() { return this.reduced }

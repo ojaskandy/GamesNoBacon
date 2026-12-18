@@ -55,9 +55,10 @@ async function initialize() {
       const { width: sourceWidth, height: sourceHeight } = image
       const body = pose.detectForVideo(image, time)
       try {
-        const fingers = cadence.shouldRun(body.landmarks, time)
+        const fingers = (data.fullBody ? body.landmarks.length === 1 : cadence.shouldRun(body.landmarks, time))
           ? hands.detectForVideo(image, time).landmarks : []
-        send({ type: 'frame', frame: { time, sourceWidth, sourceHeight, poses: body.landmarks, hands: fingers } })
+        send({ type: 'frame', frame: { time, sourceWidth, sourceHeight, poses: body.landmarks, hands: fingers,
+          ...(data.fullBody ? { worlds: body.worldLandmarks } : {}) } })
       } finally {
         body.close()
       }

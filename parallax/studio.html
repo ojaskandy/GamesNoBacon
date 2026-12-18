@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#171a1c">
+<link rel="icon" href="/mark.svg">
+<title>Motion Lab · Parallax</title>
+<style>
+@font-face{font-family:Space;src:url('/fonts/space-grotesk-latin.woff2')}
+@font-face{font-family:Mono;src:url('/fonts/ibm-plex-mono-medium.woff2')}
+:root{--pad:clamp(16px,2.5vw,42px);--paper:#fbfaf5;--ink:#191b1e;--orange:#ff632b;--glass:rgba(20,23,26,.9);--type:12px Mono,monospace}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#c5d3db;color:var(--paper);font:550 16px Space,Arial,sans-serif}
+button,select{font:inherit;color:inherit;border:0;cursor:pointer;outline-offset:4px}
+button,header,footer,.bar,.word,.numbers,.title,#feed-head{display:flex;align-items:center}
+button{justify-content:center;gap:10px;height:44px;padding:0 17px;background:none;border-radius:11px;white-space:nowrap;font-weight:650;font-size:15px}
+button:hover,select:hover{filter:brightness(1.1)}
+button:active{transform:translateY(1px)}
+button:focus-visible,select:focus-visible{outline:3px solid #0069ed}
+svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+[hidden]{display:none!important}
+#world,.wash{position:fixed;inset:0;width:100%;height:100%}
+#world{touch-action:none;cursor:grab}
+#world:active{cursor:grabbing}
+.wash{pointer-events:none;background:linear-gradient(180deg,#101e2636,transparent 20%,transparent 64%,#1019218c)}
+header,footer{position:absolute;left:var(--pad);right:var(--pad);justify-content:space-between;gap:12px;pointer-events:none}
+header{top:var(--pad);align-items:flex-start}
+footer{bottom:var(--pad);align-items:end}
+header>*,footer>*{pointer-events:auto}
+.bar,.panel,.word,.icon{background:var(--glass);backdrop-filter:blur(14px);box-shadow:0 4px 16px #15253116;border:1px solid #ffffff1f;border-radius:15px}
+.word{padding:9px 16px 9px 11px;gap:12px;line-height:1}
+.word svg{width:35px;height:35px;fill:var(--orange);stroke:none}
+.word small,.tag,.numbers span,#feed-head,#tracking{font:var(--type);letter-spacing:.09em;text-transform:uppercase}
+.word small{font-size:10px;letter-spacing:.175em;color:#bfc4c8;display:block;margin-bottom:1px}
+.word strong{font-size:21px;letter-spacing:-.05em}
+.tools{display:flex;gap:9px;padding-top:2px}
+.icon{width:48px;padding:0;height:48px;border-radius:50%}
+#camera{background:var(--orange);color:#151411;box-shadow:0 5px 20px #63280922;height:48px;padding:0 21px;border-radius:26px}
+#camera[aria-pressed=true]{background:var(--paper)}
+#views{padding:5px;gap:2px;position:absolute;left:50%;transform:translateX(-50%);bottom:0}
+#views button{font-size:14px;color:#e3e7ea;gap:8px}
+#views button:hover{background:#ffffff17}
+#views [aria-pressed=true],#views [aria-pressed=true]:hover{background:var(--paper);color:var(--ink)}
+#views svg{width:18px;height:18px}
+.stats{text-shadow:0 1px 8px #1219215e}
+.numbers{gap:22px}
+.numbers div+div{border-left:1px solid #ffffff69;padding-left:20px}
+.numbers span{font-size:11px;display:block;color:#f1f5f8}
+.numbers strong{font-size:clamp(25px,2.3vw,40px);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.numbers small{font-size:14px;font-weight:500;margin-left:4px}
+#sample{gap:9px;padding:6px 12px 6px 16px;height:56px;position:relative}
+.tag{color:#fdbc92;font-size:11px;display:flex;align-items:center;gap:8px}
+.tag:before{content:"";display:inline-block;width:7px;height:7px;background:var(--orange);border-radius:9px}
+#sample select{appearance:none;background:none;padding:8px 24px 8px 0;margin-left:4px;font-size:15px;font-weight:650;border-radius:5px}
+#sample option{background:#24272a}
+#sample>svg{position:absolute;right:15px;width:16px;pointer-events:none}
+#notice{position:absolute;top:calc(var(--pad) + 74px);left:50%;transform:translateX(-50%);border-radius:18px;padding:13px 20px;text-align:center;max-width:min(520px,88vw);width:max-content}
+#notice strong{display:block}
+#notice small{display:block;line-height:1.5;color:#d3dbe0;font-weight:450;margin-top:3px}
+meter{margin:6px 0 0;width:100%;accent-color:var(--orange)}
+#feed{padding:7px;width:clamp(228px,21vw,340px)}
+#feed-head{font-size:10px;justify-content:space-between;margin:6px 6px 11px;gap:6px;color:#dde1e4}
+#station{appearance:auto;font-size:11px;letter-spacing:0;text-transform:none;max-width:108px;background:transparent;padding:2px;border-radius:4px}
+#station option{background:#24272a}
+
+#preview{position:relative;overflow:hidden;border-radius:9px;background:#11171d}
+#video{display:block;width:100%;transform:scaleX(-1)}
+#trace{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#tracking{display:flex;justify-content:space-between;gap:6px;padding:10px 5px 3px;font-size:10px;color:#d8dfe3;letter-spacing:0}
+#tracking strong{color:#ffb783}
+dialog{border:0;background:var(--paper);color:var(--ink);max-width:min(465px,92vw);padding:24px 28px 30px;border-radius:21px}
+dialog::backdrop{background:#0e18246b;backdrop-filter:blur(5px)}
+.title{justify-content:space-between;gap:12px}
+h2{font-size:29px;letter-spacing:-.05em;margin:0}
+dialog button{background:#e9e8e2;width:36px;height:36px;padding:0;border-radius:20px}
+dialog p{font-size:15px;line-height:1.46;margin:16px 0 0;font-weight:450}
+dialog p:last-child{font-size:13px;color:#586067}
+@media(max-width:1100px){
+.numbers{gap:12px}.numbers div+div{padding-left:12px}
+#views button{padding:0 12px}
+}
+@media(max-width:935px){
+footer{bottom:calc(var(--pad) + 66px)}
+#views{bottom:-66px}#feed{width:195px}
+#sample{height:46px;padding-left:10px}#sample .tag{font-size:0;gap:0}
+}
+@media(max-width:660px),(max-height:525px){
+:root{--pad:11px}
+.word{padding:8px;gap:6px}.word svg{width:24px;height:24px}.word strong{font-size:16px}.word small{font-size:8px}
+#camera,.icon{height:39px;padding:0 12px;font-size:13px;gap:6px}.icon{width:39px;padding:0}#expand{display:none}
+.tools{gap:5px}#camera svg{width:16px}
+.numbers{gap:7px}.numbers div+div{padding-left:7px}.numbers strong{font-size:21px}.numbers span{font-size:9px}.numbers small{font-size:10px}
+#sample select{font-size:12px;padding-right:11px;margin:0}#sample>svg{right:6px;width:12px}
+#views button{font-size:12px;gap:5px;height:36px;padding:0 9px}
+#feed{width:144px;padding:4px}#feed-head{flex-wrap:wrap;margin:3px 3px 5px;letter-spacing:0;font-size:9px}#tracking{display:block;padding-top:3px;font-size:9px}#tracking strong{display:block}
+#notice{top:65px;font-size:13px;padding:10px 15px}
+}
+#labs{position:absolute;left:50%;transform:translateX(-50%);padding:5px;gap:2px}
+#labs button{gap:7px;padding:0 13px;font-size:14px;color:#e4e8ea}
+#labs button:hover{background:#ffffff14}
+#labs [aria-pressed=true],#labs [aria-pressed=true]:hover{background:var(--paper);color:var(--ink)}
+#labs svg{width:17px;height:17px}
+#labs #hand{margin-left:4px;border-left:1px solid #ffffff30;border-radius:0 9px 9px 0;color:#ffbf96;height:30px}
+#hand svg{width:15px}
+#coach{position:absolute;pointer-events:none;left:50%;transform:translateX(-50%);bottom:calc(var(--pad) + 68px);padding:10px 15px;gap:12px;width:max-content;max-width:min(95vw,490px);font-size:14px;line-height:1.3}
+#score{color:#ffb483;font:12px Mono,monospace;white-space:nowrap;border-right:1px solid #ffffff40;padding-right:12px}
+#score[data-lit=true]{color:#70f5c3}
+#reticle{position:absolute;pointer-events:none;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;border:2px solid white;box-shadow:0 0 0 1.5px #101921b0,inset 0 0 0 1px #101921a8;transition:width .07s,height .07s}
+#reticle[data-lock=true]{border-color:#58ffc7;box-shadow:0 0 0 2px #10332d,0 0 18px #30ffd3}
+#reticle[data-fire=true]{width:28px;height:28px}
+@media(min-width:1171px){
+#coach[data-live=true]{font-size:17px;max-width:min(47vw,590px)}
+#coach[data-live=true] #score{font-size:14px}
+}
+@media(max-width:1170px){
+#labs{position:static;transform:none}#labs button{padding:0 9px;font-size:13px}
+#coach{max-width:400px}
+}
+@media(max-width:980px){
+#labs{position:absolute;transform:translateX(-50%);top:63px}
+#notice{top:calc(var(--pad) + 130px)}
+#labs button{height:34px}
+#coach{max-width:360px}
+}
+@media(max-width:935px){
+#coach{bottom:calc(var(--pad) + 136px);max-width:min(360px,calc(100vw - 455px))}
+}
+@media(max-width:795px){
+#coach{bottom:auto;top:calc(var(--pad) + 118px);max-width:93vw}
+}
+@media(max-width:660px),(max-height:525px){
+#labs{top:48px}#labs button{padding:0 8px;font-size:12px;gap:4px}
+#labs #hand{padding:0 5px 0 9px;margin:0}
+#labs svg{width:14px;height:14px}
+#notice,#coach{top:112px;bottom:auto;font-size:12px;max-width:94vw}
+#coach{padding:8px 10px;gap:8px}#score{font-size:10px;padding-right:8px}
+}
+@media(max-width:410px){#labs button>svg,#views button[data-view]>svg{display:none}}
+@media(max-width:365px){.word svg,#camera svg,#sample .tag{display:none}#views button,#labs button{padding:0 6px}#feed{width:126px}}
+@media(max-height:525px) and (min-width:661px){
+#labs{top:0}#labs svg,#expand{display:none}#labs button{padding:0 6px}
+#coach,#notice{top:64px}#feed{width:135px}
+}
+</style>
+</head>
+<body>
+<canvas id="world" aria-label="3D motion studio. Drag to orbit and scroll to zoom."></canvas>
+<div class="wash"></div>
+<header>
+  <div class="word">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M2 33 17 6h8L10 33zm12 0L29 6h8L22 33zm12 0 9-16h4l-5 16z"/></svg>
+    <div><small>Parallax</small><strong>Motion Lab</strong></div>
+  </div>
+  <div id="labs" class="bar" role="group" aria-label="Motion labs">
+    <button data-lab="trainer" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg>Range</button>
+    <button data-lab="pulse" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7z"/></svg>Palm blast</button>
+    <button data-lab="flight" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m2 6 10 3 10-3-3 6-4 1-3 6-3-6-4-1z"/></svg>Flight</button>
+    <button id="hand" title="Switch firing hand (J)"><span id="handLabel">Right hand</span><svg viewBox="0 0 24 24"><path d="M3 8h18l-4-4M21 16H3l4 4"/></svg></button>
+  </div>
+  <div class="tools">
+    <button id="help" class="icon" title="How to move (H)" aria-label="How to move"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4 2.2c-1 .6-1.5 1-1.5 2.1M12 16h.01"/></svg></button>
+    <button id="expand" class="icon" aria-label="Fullscreen" title="Fullscreen (F)"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+    <button id="camera"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M15 10l6-3v10l-6-3"/></svg><span>Start camera</span></button>
+  </div>
+</header>
+<div id="reticle" hidden></div>
+<div id="coach" class="bar" hidden><span id="score"></span><span id="hint"></span></div>
+<div id="notice" class="panel" role="status" hidden><strong></strong><small></small><meter min="0" max="1" hidden></meter></div>
+<footer>
+  <div class="stats">
+    <div class="numbers">
+      <div><span>Speed</span><strong id="speed">0.0</strong><small>m/s</small></div>
+      <div><span id="stepLabel">Steps</span><strong id="steps">0</strong></div>
+      <div><span>Lean</span><strong id="angle">0°</strong></div>
+    </div>
+  </div>
+  <div id="views" class="bar" role="group" aria-label="View">
+    <button data-view="follow" aria-pressed="true" title="Follow (1)"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-3a7 5 0 0 1 14 0v3"/></svg>Follow</button>
+    <button data-view="eyes" aria-pressed="false" title="First person (2)"><svg viewBox="0 0 24 24"><path d="M1 12q11-16 22 0-11 16-22 0z"/><circle cx="12" cy="12" r="3"/></svg>First person</button>
+    <button data-view="orbit" aria-pressed="false" title="Drag to rotate (3)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="11" ry="6" transform="rotate(-34 12 12)"/><path d="M10 3l5 1-2 4"/></svg>Orbit</button>
+    <button id="reset" title="Reset position and stance (R)" aria-label="Reset"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button>
+  </div>
+  <div id="sample" class="bar"><span class="tag">Demo</span><select aria-label="Sample motion" id="motion"><option>Two-hand aim</option><option>Slow walk</option><option>Run</option><option>Peek</option><option>Duck</option><option>Sidestep</option></select><svg viewBox="0 0 24 24"><path d="m6 10 6 6 6-6"/></svg></div>
+  <div id="feed" class="panel" hidden>
+    <div id="feed-head"><select aria-label="Starting position" id="station"><option value="-1">Open floor</option><option value="3">Corner</option><option value="4">Low wall</option></select><span id="rate"></span></div>
+    <div id="preview"><video id="video" playsinline muted></video><canvas id="trace"></canvas></div>
+    <div id="tracking"><span id="seen"></span><strong id="grip"></strong></div>
+  </div>
+</footer>
+<dialog id="guide">
+  <div class="title"><h2>Move like yourself</h2><button aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+  <p><b>Start camera.</b> Face the screen with your head and both shoes in view. Stand tall for a second. Keep your hands empty and leave space to move.</p>
+  <p><b>Walk in place.</b> Alternate small steps. Speed up to run. Plant your feet to stop. Turn your shoulders to steer. Choose Corner above the mirror and lean to peek. The ring on your wrist marks the firing hand.</p>
+  <p><b>Range.</b> Raise your selected hand in front of your chest, just below your shoulder. Open your palm toward the camera for half a second. Move your wrist until the ring turns green. Hold a fist or pinch thumb and index to fire. Open to stop. Your other hand can support the front.</p>
+  <p><b>Palm blast.</b> Spread your fingers in front of your chest to charge. Make a fist for one blast. Open wide to recharge.</p>
+  <p><b>Flight.</b> Stretch both arms out sideways at shoulder height. Lean to steer, lift to climb and drop your arms to land.</p>
+  <p>1 / 2 / 3 switch views. Hold Z in first person to zoom. Drag or scroll in Follow to orbit. J swaps hands. Space fires while aiming. R resets your stance. Video stays here. Depth and hidden joints are estimates.</p>
+</dialog>
+<script type="module" src="/src/studio/main.ts"></script>
+</body></html>

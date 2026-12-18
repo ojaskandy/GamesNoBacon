@@ -2,6 +2,25 @@
 
 Run `npm ci` once, then `npm start`. Open [localhost:4783](http://localhost:4783/) in Chrome with hardware acceleration on. The game builds automatically, works offline after installation and needs no account. Use **Settings → Low** if motion feels sluggish.
 
+## Motion Lab
+
+Run `npm run studio` and open the localhost link it prints. The independent build includes the camera models, an articulated avatar and three exercises. It opens in a camera-free demo. [First-person Range](http://localhost:4896/studio.html?view=eyes&lab=range) is a good starting point. The game server also exposes [Motion Lab](http://localhost:4783/studio.html) after a regular build.
+
+1. Select **Start camera**. Face the screen with your head and both shoes visible. Stand still for a second. The ring on the mirror marks your firing wrist.
+2. **Walk in place** for three alternating steps. Increase your cadence to run. Plant both feet to stop. Shift sideways to dodge. Turn your shoulders while walking to steer.
+3. Choose **Corner** or **Low wall** above the mirror. Lean to peek or bend your knees to duck. The camera follows your head. Hold **Z** in first person for a closer view.
+4. Use **1**, **2** and **3** for Follow, First person and Orbit. Drag or scroll in Follow to orbit. Press **R** to recenter, **H** for help and **F** for fullscreen. **Stop camera** releases the stream.
+
+### Exercises
+
+- **Range** uses your right hand by default. Switch hands with **J** or the hand selector. Show an open palm just below shoulder height, in front of your chest. Wait for **Armed**. Move your wrist until the target ring turns green. Pinch thumb and index finger or close your fist. Hold to repeat and open to stop. Your other hand can support the front of the trainer. Keep your hands empty. Space fires a single shot while aiming. In the demo, click a disc to try it.
+- **Palm blast** charges when you spread your fingers in front of your chest. Close your fist for one blast. Open wide to recharge. If fingers disappear, face your open palm toward the camera for half a second.
+- **Flight** starts when both arms reach out sideways at shoulder height. Leave space on each side. Lean to bank, raise your wrists to climb and lower your arms to land. Each lap has three gates.
+
+The preview shows measured landmarks, the processed frame rate in Hz and the capture-to-result delay in ms. The camera estimates depth, head direction and hidden joints. Gaze within the eyes is unavailable. Display interpolation adds a small delay. The gait and finger detectors read the original captures. A gap over 285 ms stops input. After a longer absence or multiple people, stand still to recenter. The video stays on your device.
+
+Run `node tests/studio.browser.mjs` against the independent build on port 4896. For the optional model replay, set `STUDIO_SQUATS` to a local Y4M of the squat fixture from the camera QA suite, padded to keep both shoes in frame. Automated tests use a simulated camera.
+
 ## Start with the camera
 
 1. Select **Parallax → Camera setup** in Play Arcade. With the source server running, use [Aphelion camera practice](http://localhost:4783/?arena=cape&mode=solo&setup=1).

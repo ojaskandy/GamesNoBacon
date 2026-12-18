@@ -6,6 +6,7 @@ export type TrackingFrame = {
   /** Pixel dimensions of the bitmap consumed by both landmark models. */
   sourceWidth?: number
   sourceHeight?: number
+  worlds?: Landmark[][]
   poses: Landmark[][]
   hands: Landmark[][]
 }

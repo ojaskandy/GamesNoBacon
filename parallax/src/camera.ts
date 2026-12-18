@@ -34,6 +34,7 @@ export class LocalCamera {
     private readonly video: HTMLVideoElement,
     private readonly onFrame: (frame: DeliveredFrame) => void,
     private readonly onError: (message: string) => void,
+    private readonly fullBody = false,
   ) {}
 
   stop() {
@@ -84,6 +85,7 @@ export class LocalCamera {
       signal.addEventListener('abort', () => worker.terminate(), { once: true })
 
       const clock = new FrameClock()
+      const interval = this.fullBody ? 30 : SAMPLE_MS
       this.clock = clock
       let suspendedAt = -Infinity
       let running = false
@@ -179,7 +181,7 @@ export class LocalCamera {
         schedule()
         const time = performance.now()
         if (track.muted || document.hidden || video.readyState < 2 ||
-            video.currentTime === lastVideoTime || time - lastSent < SAMPLE_MS) return
+            video.currentTime === lastVideoTime || time - lastSent < interval) return
         lastVideoTime = video.currentTime
         if (busy) pendingAt = time
         else capture(time)
@@ -191,7 +193,7 @@ export class LocalCamera {
         busy = true
         createImageBitmap(video, clock.bitmapOptions(video.videoWidth, video.videoHeight)).then(image => {
           if (signal.aborted) return image.close()
-          const message: Capture = { image, time }
+          const message: Capture = { image, time, fullBody: this.fullBody }
           worker.postMessage(message, [image])
         }).catch(error => {
           if (signal.aborted) return
