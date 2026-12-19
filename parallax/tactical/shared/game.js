@@ -65,6 +65,9 @@ function resetPlayer(p, fresh) {
 }
 
 function beginRound(g, fresh = false) {
+  if (g.phase === 'finished') g.roundOffset += g.round
+  // A linked terminal still present at round end was lost by the defense.
+  g.breachedSite = fresh ? null : g.device?.site ?? null
   g.phase = 'buy'
   g.remaining = RULES.buy
   g.device = null
@@ -84,7 +87,7 @@ export function createGame({ level = 4, mode = 'solo', seed = 1, map = 'cape' } 
   activateMap(map)
   const game = {
     mode, map, level: Math.max(1, Math.min(10, Math.round(Number(level) || 4))),
-    time: 0, phase: 'buy', remaining: RULES.buy, round: 1,
+    time: 0, phase: 'buy', remaining: RULES.buy, round: 1, roundOffset: 0,
     score: { a: 0, b: 0 }, winner: null, reason: '', device: null,
     players: names.map((name, i) => ({
       name, id: i + 1, team: i < RULES.teamSize ? 'a' : 'b',

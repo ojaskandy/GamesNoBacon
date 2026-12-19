@@ -1,6 +1,7 @@
 // Parallax's server-side players only know their own squad, the uplink state,
 // and contacts acquired through sight, sound, or a delayed teammate report.
-import { mapId, nav, relayShutter, sites, spawns } from './arena.js'
+import { mapId, nav, relayShutter, spawns } from './arena.js'
+import { planRound } from './bot-openings.js'
 import { visible } from './physics.js'
 import { dist, free, nextStep, point } from './bot-navigation.js'
 import { decide, friendlyOperator, operate, squadSlot } from './bot-objective.js'
@@ -91,22 +92,17 @@ const matches = new WeakMap()
 function squadFor(game, p) {
   let state = matches.get(game)
   if (!state || state.round !== game.round || state.map !== mapId || game.time < state.start) {
-    // Derive one shared opening per round, independent of player update order
-    // and the match RNG stream used by equipment and scoring.
-    let plan = (game.seed ?? 1) ^ Math.imul(game.round, 0x9e3779b9)
-    plan = Math.imul(plan ^ (plan >>> 16), 0x7feb352d)
-    plan = Math.imul(plan ^ (plan >>> 15), 0x846ca68b)
-    plan = (plan ^ (plan >>> 16)) >>> 0
+    const previous = state?.map === mapId && game.time >= state.start ? state : undefined
     state = {
-      round: game.round, start: game.time, map: mapId, minds: new WeakMap(), plan,
-      a: { rotation: (plan >>> 2) % 5, main: sites[plan % sites.length] },
-      b: { rotation: (plan >>> 8) % 5 },
+      ...planRound(game, previous),
+      round: game.round, start: game.time, map: mapId, minds: new WeakMap(),
     }
     matches.set(game, state)
   }
   let b = state.minds.get(p)
   if (!b) {
-    const slot = squadSlot(game, p, state[p.team])
+    const radio = state[p.team]
+    const slot = squadSlot(game, p, radio)
     let seed = state.plan ^ (173 * (slot + 1))
     for (const c of String(p.id)) seed = Math.imul(seed ^ c.charCodeAt(0), 16777619)
     const random = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296)
@@ -118,7 +114,7 @@ function squadFor(game, p) {
     // Use the same squad assignment as the main planner. No extra random
     // draw, and never divert a replacement bot joining away from spawn.
     if (b.role === 'flank' && !game.device && game.time - state.start < 1 && dist(p, spawns[p.team][0]) < 9) {
-      const assigned = p.team === 'a' ? state.a.main : sites[(slot + game.round) % sites.length]
+      const assigned = radio.orders[slot].site
       const route = mapId === 'bay' && assigned.id === 'B' ? ferryGallery : upperRoutes[mapId]
       if (route.site === assigned.id) {
         b.flank = upperPlan(p, game.time, p.team === 'b', route)

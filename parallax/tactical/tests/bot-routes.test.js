@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { boxes, sites } from '../shared/arena.js'
 import { createGame, joinGame, leaveGame, RULES, step } from '../shared/game.js'
 import { botInput, botRoute, BOT_LEVELS } from '../shared/bots.js'
+import { planRound } from '../shared/bot-openings.js'
 import { decide } from '../shared/bot-objective.js'
 import { clearPath, movePlayer, visible } from '../shared/physics.js'
 
@@ -40,7 +41,7 @@ for (const map of ['cape', 'ridge']) {
     const p = game.players[7]
     Object.assign(p, map === 'cape' ? { x: -5.101, z: 6.093 } : { x: 4.5, z: 6 })
     const mark = map === 'cape' ? { x: -34.84, z: -4.604 } : { x: 34.66, z: -14.2 }
-    const radio = { report: { ...mark, by: 6, time: 126.4 }, rotation: 2 }
+    const radio = { ...planRound(game).b, report: { ...mark, by: 6, time: 126.4 }, rotation: 2 }
     const scout = { slot: 4, role: 'scout', buddy: 0, random: () => .5 }
     const goal = decide(game, p, scout, radio, BOT_LEVELS[8], 19)
     assert.ok(!clearPath(mark.x, mark.z, mark.x, mark.z, .35))

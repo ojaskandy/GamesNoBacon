@@ -25,7 +25,7 @@ export function squadSlot(game, p, radio) {
 }
 
 function defend(game, p, b, radio, allies, elapsed) {
-  const original = sites[(b.slot + game.round) % sites.length]
+  const original = radio.orders[b.slot].site
   const bots = allies.filter(q => q.bot)
   if (allies.length === 1 && elapsed > 25) return sites[Math.floor(elapsed / 12) % sites.length]
   if (bots.length === 1) {
@@ -35,8 +35,8 @@ function defend(game, p, b, radio, allies, elapsed) {
   // After losses, a rotation can leave every survivor on one side. Only
   // the teammate nearest the vacant terminal should cross to the other side.
   const vacant = sites.find(s => s !== original)
-  const assigned = q => sites[(squadSlot(game, q, radio) + game.round) % sites.length]
-  if (bots.length <= 3 && bots.every(q => assigned(q) === original) && nearestTo(bots, vacant) === p) return vacant
+  const assigned = q => radio.orders[squadSlot(game, q, radio)].site
+  if (bots.every(q => assigned(q) === original) && nearestTo(bots, vacant) === p) return vacant
   return original
 }
 
@@ -107,21 +107,37 @@ export function decide(game, p, b, radio, skill, elapsed) {
     const assigned = defend(game, p, b, radio, allies, elapsed)
     const last = b.contact && now - b.contact.time < skill.memory ? b.contact : help ? report : null
     if (last && dist(p, last) > 4 && (b.slot >= 2 || dist(last, assigned) < 15 || allies.length < 3)) return approach(last)
-    if (b.role === 'scout' && elapsed < 17 && allies.length > 2) return lane(.64)
+    const order = radio.orders[b.slot]
+    if (order.mid && assigned === order.site && allies.length > 2 && elapsed < radio.hold - (b.slot === 3 ? 2 : 0)) {
+      return lane(order.mid)
+    }
+    // A shortest path to an inside post can lead the whole stack through
+    // mid. Clear the outer doorway first, then fan out to watch the site.
+    if (b.entry === 0 && !order.mid && order.rank && elapsed < 5 && allies.length > 2) {
+      if (!last && assigned === order.site && Math.abs(p.x) < Math.abs(assigned.x) * .55 &&
+          dist(p, lane(1)) < 19) return lane(.9, assigned)
+      b.entry++
+    }
     b.watch = assigned
-    const post = holdPosition(assigned, Math.floor(b.slot / 2), false)
-    if (visible(post.x, post.z, assigned.x, assigned.z, 1.02, .44)) return post
-    return watchPosition(assigned, post, null, [])
+    // A stack needs distinct angles, even where two map anchors coincide.
+    if (b.guardSite !== assigned || b.guardNav !== b.nav) {
+      radio.guards ??= new Map()
+      const others = allies.filter(q => q !== p && q.bot).map(q => radio.guards.get(q.id)).filter(Boolean)
+      const post = holdPosition(assigned, order.rank, false)
+      b.guard = watchPosition(assigned, post, null, others)
+      b.guardSite = assigned
+      b.guardNav = b.nav
+      radio.guards.set(p.id, b.guard)
+    }
+    return b.guard
   }
 
-  const main = radio.main
-  // The outer pair advances along the quay, two use the centre and one
-  // pressures the other site. An ally entering a site calls the rest in.
+  const order = radio.orders[b.slot]
   const regroup = radio.deploy && now - radio.deploy.time < 6
-  const site = regroup ? radio.deploy.site :
-    (b.role === 'scout' && allies.length > 2 && elapsed < 16 ? sites.find(s => s !== main) : main)
-  if (!regroup && elapsed < 14 && game.remaining > 16) {
-    const entry = entryRoute(b.role, site)
+  const rotating = order.away && (allies.length <= 2 || elapsed >= (order.feint ?? 16))
+  const site = regroup ? radio.deploy.site : rotating ? radio.main : order.site
+  if (!regroup && !rotating && elapsed < 14 && game.remaining > 16) {
+    const entry = entryRoute(order.via, site)
     while (b.entry < entry.length && dist(p, entry[b.entry]) < 2.5) b.entry++
     if (b.entry < entry.length) return entry[b.entry]
   }

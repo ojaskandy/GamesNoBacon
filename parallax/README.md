@@ -35,6 +35,8 @@ Press **L** to recalibrate and **V** to bring back your mirror. If tracking drop
 
 Pick an arena and **Solo vs bots**. Click the arena name to switch between San Francisco, Seattle, UW Quad and Aphelion. Choose **Ember** to attack or **Tide** to defend. Start with **Play with keyboard** or **Start with camera**. Choose **Practice with camera** for an untimed warm-up. The two targets start banking after two tags. Each miss lowers their speed. The match begins when you select **Start match** or use the hands-free start.
 
+Watch the radar as the round starts. Ember can rush one side, split up or fake a push and turn back. Tide varies how many players cover each site and how long they hold the middle. After losing a linked site, Tide may send extra defenders there. Both teams skip the last two planned lane splits, including across rematches. Sightings, injuries and player choices can still change where the bots go.
+
 Everyone starts with **200 HP**. Each hit deals at most 50 damage. Players get at least 1.5 seconds to respond from full health, even in crossfire. After five seconds without a hit, players regain 25 HP per second. Bots stay wounded. The elimination recap counts hits taken since you were last at full health.
 
 Buy during the first 15 seconds. Vector and armor together cost 2,950 of your initial 3,200 credits. Follow A or B on the radar. Ember holds the link command at either site for three seconds, then protects the upload. Tide holds the same command at the active device for four seconds to disconnect it. The first team to five rounds wins.
